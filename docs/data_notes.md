@@ -1,88 +1,131 @@
 # Olist Dataset – Data Profiling Notes
 
-## 1. Order Status Distribution
-- Query: Order count grouped by order_status.
-- Observation: 
-"order_status"	"total_orders"
-"delivered"	    96478
-"shipped"	    1107
-"canceled"	    625
-"unavailable"	609
-"invoiced"	    314
-"processing"	301
-"created"	    5
-"approved"	    2
-- Decision: Identify delivered orders separately from other statuses.
+## 1. Dataset Overview
 
-## 2. Monthly Order Distribution
-- Query: Orders grouped by purchase month.
-- Observation:
-"month"	"total_orders"
-"2016-09-01"	4
-"2016-10-01"	324
-"2016-12-01"	1
-"2017-01-01"	800
-"2017-02-01"	1780
-"2017-03-01"	2682
-"2017-04-01"	2404
-"2017-05-01"	3700
-"2017-06-01"	3245
-"2017-07-01"	4026
-"2017-08-01"	4331
-"2017-09-01"	4285
-"2017-10-01"	4631
-"2017-11-01"	7544
-"2017-12-01"	5673
-"2018-01-01"	7269
-"2018-02-01"	6728
-"2018-03-01"	7211
-"2018-04-01"	6939
-"2018-05-01"	6873
-"2018-06-01"	6167
-"2018-07-01"	6292
-"2018-08-01"	6512
-"2018-09-01"	16
-"2018-10-01"	4
-- Decision: Identify months with unusually low order volumes.
+The Brazilian E-Commerce Public Dataset by Olist contains 99,441 orders covering September 2016 to October 2018.
 
-## 3. Missing Delivery Dates
-- Query: Delivered orders with NULL delivery dates.
-- Observation: 8
-- Decision: Exclude these records from delivery-performance analysis.
+Initial data profiling was performed using PostgreSQL to understand the dataset structure, identify data-quality issues, and establish appropriate analytical decisions before building Tableau dashboards.
 
-## 4. Duplicate Records
-- Duplicate order IDs: 0
-- Multiple reviews per order: 547 orders have more than one review
-- Decision: Investigate duplicates and retain the latest answered review per order.
+## 2. Order Status Distribution
 
-## 5. Customer Analysis
-- Distinct customer IDs: 99441
-- Distinct customer unique IDs: 96096
-- Decision: Use customer_unique_id for repeat-customer analysis.
+**Analysis:** Count of orders grouped by `order_status`.
 
-## 6. Missing Product Categories
-- Missing category count: 610
-- Decision: Handle missing categories using an unknown category label.
+| Order Status | Total Orders |
+|---|---:|
+| Delivered | 96,478 |
+| Shipped | 1,107 |
+| Canceled | 625 |
+| Unavailable | 609 |
+| Invoiced | 314 |
+| Processing | 301 |
+| Created | 5 |
+| Approved | 2 |
+| **Total** | **99,441** |
 
-## Conclusion
-## Conclusion
+**Observation:** Approximately 97% of orders are marked as delivered.
 
-The Olist dataset contains 99,441 orders covering the period from September 2016 to October 2018. The initial profiling revealed several important data characteristics and quality issues that need to be considered before performing business analysis.
+**Decision:** Delivered orders are analyzed separately from other order statuses for delivery and customer performance analysis.
 
-Key observations:
+## 3. Monthly Order Distribution
 
-1. **Order Status:** Out of 99,441 orders, 96,478 are marked as delivered. The remaining records belong to different statuses, including shipped, canceled, unavailable and processing.
+**Analysis:** Orders grouped by purchase month.
 
-2. **Monthly Distribution:** Order volumes are concentrated between 2017 and August 2018. The initial months of the dataset and the final months (September–October 2018) have significantly fewer orders, which should be considered when analysing monthly trends.
+| Month | Total Orders |
+|---|---:|
+| Sep 2016 | 4 |
+| Oct 2016 | 324 |
+| Dec 2016 | 1 |
+| Jan 2017 | 800 |
+| Feb 2017 | 1,780 |
+| Mar 2017 | 2,682 |
+| Apr 2017 | 2,404 |
+| May 2017 | 3,700 |
+| Jun 2017 | 3,245 |
+| Jul 2017 | 4,026 |
+| Aug 2017 | 4,331 |
+| Sep 2017 | 4,285 |
+| Oct 2017 | 4,631 |
+| Nov 2017 | 7,544 |
+| Dec 2017 | 5,673 |
+| Jan 2018 | 7,269 |
+| Feb 2018 | 6,728 |
+| Mar 2018 | 7,211 |
+| Apr 2018 | 6,939 |
+| May 2018 | 6,873 |
+| Jun 2018 | 6,167 |
+| Jul 2018 | 6,292 |
+| Aug 2018 | 6,512 |
+| Sep 2018 | 16 |
+| Oct 2018 | 4 |
 
-3. **Missing Delivery Dates:** Eight orders marked as delivered have missing customer delivery dates. These records will be excluded from delivery-performance calculations.
+**Observation:** Most order activity occurs between 2017 and August 2018. The beginning and end of the dataset contain unusually low monthly order volumes.
 
-4. **Duplicate Records:** No duplicate order IDs were found in the orders table. However, 547 orders have multiple review records. The latest answered review will be retained for order-level review analysis.
+**Decision:** These low-volume periods should be considered when interpreting monthly trends. They are retained rather than removed without evidence that the records are invalid.
 
-5. **Customer Identification:** The dataset contains 99,441 distinct customer IDs and 96,096 distinct customer unique IDs. The customer_unique_id field will be used to identify customers and analyse repeat purchasing behaviour.
+## 4. Missing Delivery Dates
 
-6. **Missing Product Categories:** A total of 610 products have missing category information. These records will be assigned an 'unknown' category during analysis rather than being discarded.
+**Analysis:** Delivered orders with NULL `order_delivered_customer_date`.
 
-Overall, the dataset is suitable for further analysis, provided that the identified missing values, multiple reviews and irregular monthly distributions are handled appropriately. The next stage will focus on creating cleaned SQL views, converting data types, joining related tables and preparing analytical datasets for Tableau dashboards.
+**Observation:** 8 delivered orders have missing actual delivery dates.
 
-One delivered order was found without a corresponding payment record. The order was retained in the analytical base view by using a LEFT JOIN for payment data. Its payment-related fields remain NULL to preserve the distinction between missing information and zero payment.
+**Decision:** Retain these orders in the delivered-order base dataset, but exclude them from delivery-time and delivery-delay calculations because the actual delivery date is unavailable.
+
+## 5. Duplicate Records and Multiple Reviews
+
+**Analysis:**
+- Duplicate order IDs in the orders table: 0.
+- Orders with multiple review records: 547.
+
+**Observation:** Multiple reviews can cause duplicate order-level records when review data is joined directly with orders.
+
+**Decision:** Use PostgreSQL `DISTINCT ON` to retain one valid review per order, selecting the latest answered review using `review_answer_timestamp DESC NULLS LAST`.
+
+This ensures that orders without an answered review are not incorrectly prioritized over answered reviews.
+
+## 6. Customer Identification
+
+**Analysis:**
+
+| Metric | Count |
+|---|---:|
+| Distinct `customer_id` | 99,441 |
+| Distinct `customer_unique_id` | 96,096 |
+
+**Observation:** A single real customer can have multiple customer IDs across different orders.
+
+**Decision:** Use `customer_unique_id` for customer-level analysis and repeat-purchase identification instead of counting each `customer_id` as a separate customer.
+
+## 7. Missing Product Categories
+
+**Analysis:** Products with missing `product_category_name`.
+
+**Observation:** 610 products have missing product category information.
+
+**Decision:** Use the category label `unknown` through `COALESCE` rather than discarding these products. This preserves their contribution to category-level analysis.
+
+## 8. Missing Payment Record
+
+**Analysis:** A delivered order was identified without a corresponding payment record.
+
+**Observation:** One delivered order has customer and item information but no matching payment record.
+
+**Decision:** Retain the order in the analytical base view by using a `LEFT JOIN` for payment data. Payment-related fields remain NULL rather than being replaced with zero, preserving the distinction between missing information and an actual zero payment.
+
+## 9. Conclusion
+
+The initial profiling established the key characteristics and data-quality considerations of the Olist dataset.
+
+The main findings include:
+
+- 99,441 total orders, of which 96,478 are delivered.
+- Low order volumes at the beginning and end of the dataset.
+- Eight delivered orders with missing actual delivery dates.
+- No duplicate order IDs in the orders table.
+- 547 orders with multiple review records.
+- 96,096 distinct customer identities based on `customer_unique_id`.
+- 610 products with missing category information.
+- One delivered order without a corresponding payment record.
+
+These findings informed the data preparation strategy used in PostgreSQL.
+
+The next stage involved creating analytical views, converting text-based fields into appropriate data types, aggregating transactional data, handling missing values, and validating metrics before exporting datasets to Tableau Public.
